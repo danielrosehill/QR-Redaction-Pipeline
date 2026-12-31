@@ -57,4 +57,10 @@ hour (compute only, not from a bill). Looking through the results turned up smal
 read, and can limit itself to codes with given content. This project shares its zbar approach but no code, and adds
 detection of codes that don't decode, tiling, and the re-scan.
 
+## Install as a plugin
+
+```
+/plugin install qr-redaction --marketplace danielrosehill/Claude-Code-Plugins
+```
+
 MIT licence.
