@@ -94,23 +94,24 @@ def _scan(rgb, reader, grids):
 
 
 def _cover(rgb, poly, solid=False):
-    """Blur (or fill) a polygon grown by a quarter, with a soft edge outside the code itself."""
+    """Blur (or fill) a polygon. Fully opaque out to a margin around the code, then a long smooth fade into the photo."""
     import cv2
     import numpy as np
 
     h, w = rgb.shape[:2]
     c = poly.mean(0)
-    hull = cv2.convexHull((c + (poly - c) * (1.6 if solid else 1.3)).astype(np.float32)).reshape(-1, 2)
-    size = max(8, int(np.ptp(hull, axis=0).max()))
-    m = size // 4 + 4
-    x0, y0 = np.maximum(hull.min(0).astype(int) - m, 0)
-    x1, y1 = np.minimum(hull.max(0).astype(int) + m, [w, h])
+    core = cv2.convexHull((c + (poly - c) * (1.6 if solid else 1.15)).astype(np.float32)).reshape(-1, 2)
+    size = max(8, int(np.ptp(core, axis=0).max()))
+    fade = max(3, size // 5)  # width of the blend, all of it outside the code
+    m = fade + 4
+    x0, y0 = np.maximum(core.min(0).astype(int) - m, 0)
+    x1, y1 = np.minimum(core.max(0).astype(int) + m, [w, h])
     if x1 - x0 < 2 or y1 - y0 < 2:
         return
     roi = rgb[y0:y1, x0:x1].copy()
     rh, rw = roi.shape[:2]
     mask = np.zeros((rh, rw), np.uint8)
-    cv2.fillConvexPoly(mask, (hull - [x0, y0]).astype(np.int32), 255)
+    cv2.fillConvexPoly(mask, np.round(core - [x0, y0]).astype(np.int32), 255)
     if solid:
         smudge, alpha = np.full_like(roi, np.median(roi[mask > 0], axis=0)), mask / 255.0
     else:
@@ -118,10 +119,14 @@ def _cover(rgb, poly, solid=False):
         pix = cv2.resize(cv2.resize(roi, cells, interpolation=cv2.INTER_AREA), (rw, rh),
                          interpolation=cv2.INTER_LINEAR)
         k = (size // 6) | 1
-        smudge = cv2.GaussianBlur(pix, (k, k), 0)
-        f = max(3, (size // 12) | 1)
-        alpha = cv2.GaussianBlur(mask, (f, f), 0) / 255.0
-    rgb[y0:y1, x0:x1] = (smudge * alpha[..., None] + roi * (1 - alpha[..., None])).astype(np.uint8)
+        smudge = cv2.GaussianBlur(pix, (k, k), 0).astype(np.float32)
+        # Photo grain, random and so carrying nothing of the code: a perfectly smooth patch is what catches the eye.
+        smudge += np.random.default_rng().normal(0, 2.0, (rh, rw, 1))
+        # Smoothstep on the distance from the opaque core.
+        d = np.clip(1 - cv2.distanceTransform(255 - mask, cv2.DIST_L2, 5) / fade, 0, 1)
+        alpha = d * d * (3 - 2 * d)
+    mix = smudge * alpha[..., None] + roi * (1 - alpha[..., None])
+    rgb[y0:y1, x0:x1] = np.clip(mix, 0, 255).astype(np.uint8)
 
 
 @app.cls(gpu="T4", timeout=600, max_containers=8, scaledown_window=10)

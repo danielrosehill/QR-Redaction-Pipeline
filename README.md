@@ -11,6 +11,7 @@ You can use it from the command line, or as an agent plugin (skill `redact-photo
    [zbar](https://github.com/mchehab/zbar) (QR and 1-D barcodes) and OpenCV each scan the whole frame, then overlapping
    2, 4 and 6-way tiles. Small tiles are enlarged, which is what finds small stickers in a wide shot.
 2. **Blur.** Each code is reduced to about five cells across, then smoothed, so there is no module pattern left to recover.
+   The blur is solid over the whole code and fades out around it, with a little grain, so the patch blends into the photo.
 3. **Check.** The JPEG is encoded, decoded and scanned again. New hits are blurred too. Anything that still decodes gets
    a solid fill. A photo that never comes out clean is reported and not written.
 4. **Look.** Contact sheets for a check by eye, and a way to add boxes by hand.
@@ -42,6 +43,8 @@ The report lists regions, detector confidence and whether each code was readable
 65 photos; 31 of them were codes that could be read. It took 2,159 GPU-seconds on a T4, about USD 0.35 at USD 0.59 an
 hour (compute only, not from a bill). Looking through the results turned up small stickers still visible in wide shots;
 14 of the clearest were enlarged and tried 32 ways each with zbar and OpenCV, and none could be read.
+
+The blend was softened later that day (wider fade, tighter opaque core) and tested on 3 of the 98: all passed the re-scan.
 
 ## Limits
 
