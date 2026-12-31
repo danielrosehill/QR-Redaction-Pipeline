@@ -1,0 +1,9 @@
+{
+  "name": "qr-redaction",
+  "version": "1.0.0",
+  "description": "Blur QR codes and barcodes in a folder or album of photos, then re-scan the saved files to prove none still reads. Runs the detectors on a Modal GPU.",
+  "author": {"name": "Daniel Rosehill", "url": "https://github.com/danielrosehill"},
+  "repository": "https://github.com/danielrosehill/QR-Redaction-Pipeline",
+  "license": "MIT",
+  "keywords": ["redaction", "qr-code", "barcode", "privacy", "photos", "modal"]
+}
